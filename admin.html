@@ -32,6 +32,14 @@
   [hidden]{display:none!important}
   .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
   .row a{color:var(--cyan);font-weight:900;text-decoration:none}
+  select{width:100%;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);font-family:inherit;font-size:16px;font-weight:700}
+  .extra-row{border:1.5px dashed var(--line);border-radius:16px;padding:14px;margin-top:12px}
+  .extra-row label{margin-top:10px}
+  .extra-row label:first-child{margin-top:0}
+  .mini-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .mini{width:auto;min-height:46px;padding:10px 16px;margin-top:0;font-size:15px;background:rgba(34,230,255,.12);border:1.5px solid rgba(34,230,255,.5);color:#7deeff;border-radius:14px}
+  .remove{width:auto;min-height:42px;padding:8px 14px;margin-top:12px;font-size:14px;background:rgba(255,62,165,.12);border:1.5px solid rgba(255,62,165,.55);color:#ff8ac6;border-radius:12px}
+  h2{font-size:19px;margin:26px 0 2px}
 </style>
 </head>
 <body>
@@ -62,6 +70,10 @@
     <label for="f-tagline">سطر التعريف</label>
     <input id="f-tagline" type="text" maxlength="160" />
 
+    <label for="f-subtagline">سطر صغير تحت التعريف</label>
+    <input id="f-subtagline" type="text" maxlength="160" />
+    <p class="hint">سيبه فاضي لو عاوز تخفيه.</p>
+
     <label for="f-phone">رقم الموبايل / واتساب</label>
     <input id="f-phone" type="tel" dir="ltr" maxlength="20" placeholder="01xxxxxxxxx" />
     <p class="hint">الرقم ده بيشتغل واتساب واتصال وحفظ الرقم. سيبه فاضي لو عاوز تخفيهم.</p>
@@ -86,6 +98,22 @@
     <input id="f-tiktok" type="url" dir="ltr" maxlength="300" placeholder="https://tiktok.com/@..." />
     <p class="hint">أي رابط تسيبه فاضي، زراره مش هيظهر في الموقع.</p>
 
+    <h2>براند DURRA تحت الأزرار</h2>
+    <label for="f-durraLabel">اسم البراند</label>
+    <input id="f-durraLabel" type="text" maxlength="60" placeholder="DURRA Brand" />
+    <label for="f-durraUrl">لينك الويب سايت</label>
+    <input id="f-durraUrl" type="url" dir="ltr" maxlength="300" placeholder="https://mahmoud25e.github.io/durra-store/" />
+    <p class="hint">هيظهر تحت الأزرار: Owner — اسم البراند. سيب اللينك فاضي لو عاوز تخفيه.</p>
+
+    <h2>أزرار إضافية</h2>
+    <p class="hint">زوّد أي زرار تاني: واتساب تاني، تيك توك، يوتيوب، أي لينك. اكتب اسم الزرار واللينك واختار شكله، وهيظهر في الموقع على طول بعد الحفظ.</p>
+    <div id="extraList"></div>
+    <div class="mini-row">
+      <button class="mini" id="addWaBtn" type="button">+ واتساب تاني</button>
+      <button class="mini" id="addTtBtn" type="button">+ تيك توك</button>
+      <button class="mini" id="addExtraBtn" type="button">+ زرار مخصص</button>
+    </div>
+
     <button class="primary" id="saveBtn" type="button">حفظ — يظهر على طول</button>
     <button class="ghost" id="logoutBtn" type="button">خروج</button>
   </section>
@@ -101,14 +129,17 @@ const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
-const FIELDS = ["name","tagline","phone","email","github","facebook","instagram","linkedin","tiktok"];
+const FIELDS = ["name","tagline","subtagline","phone","email","github","facebook","instagram","linkedin","tiktok","durraLabel","durraUrl"];
 const DEFAULTS = {
-  name: "محمود عبد الوهاب",
-  tagline: "أخصائي نظم معلومات — بأتمت شغل الـIT",
+  name: "Mahmoud Abdelwahab",
+  tagline: "IT Systems Specialist // IT Automation Expert",
+  subtagline: "• Coding • Scripting • Making IT Automated •",
   phone: "01003500466",
   email: "mahmoud020103@gmail.com",
   github: "https://github.com/Mahmoud25E",
-  facebook: "", instagram: "", linkedin: "", tiktok: ""
+  facebook: "", instagram: "", linkedin: "", tiktok: "",
+  durraLabel: "DURRA Brand",
+  durraUrl: "https://mahmoud25e.github.io/durra-store/"
 };
 
 function showMsg(text, ok){
@@ -121,6 +152,50 @@ function rulesHelp(){
   return 'الحفظ اترفض من قاعدة البيانات. خطوة واحدة بس: افتح <a href="https://console.firebase.google.com/project/durra-store-84f75/firestore/rules" target="_blank" rel="noopener">قواعد Firestore</a>، والصق محتوى ملف <b>firestore.rules</b> اللي مع الموقع، ودوس Publish، وبعدين ارجع احفظ هنا. الموقع نفسه شغال بالبيانات الافتراضية لحد ما تعمل الخطوة دي.';
 }
 
+
+const KINDS = [["whatsapp","واتساب"],["tiktok","تيك توك"],["facebook","فيسبوك"],["instagram","إنستجرام"],["linkedin","LinkedIn"],["github","GitHub"],["youtube","يوتيوب"],["telegram","تيليجرام"],["website","ويب سايت"],["email","إيميل"],["call","اتصال"],["link","لينك عادي"]];
+function addExtraRow(item){
+  item = item || {};
+  const wrap = document.createElement("div");
+  wrap.className = "extra-row";
+  wrap.innerHTML =
+    '<label>اسم الزرار</label><input class="x-label" type="text" maxlength="40" placeholder="WhatsApp 2" />' +
+    '<label>اللينك</label><input class="x-url" type="text" dir="ltr" maxlength="300" placeholder="https://wa.me/2010..." />' +
+    '<label>شكل الزرار</label><select class="x-kind">' +
+    KINDS.map(k => '<option value="' + k[0] + '">' + k[1] + '</option>').join("") +
+    '</select>' +
+    '<button class="remove" type="button">شيل الزرار ده</button>';
+  wrap.querySelector(".x-label").value = item.label || "";
+  wrap.querySelector(".x-url").value = item.url || "";
+  wrap.querySelector(".x-kind").value = item.kind || "link";
+  wrap.querySelector(".remove").addEventListener("click", () => wrap.remove());
+  $("extraList").appendChild(wrap);
+  return wrap;
+}
+function collectExtra(){
+  const out = [];
+  for (const row of document.querySelectorAll(".extra-row")) {
+    const label = row.querySelector(".x-label").value.trim();
+    const url = row.querySelector(".x-url").value.trim();
+    const kind = row.querySelector(".x-kind").value;
+    if (!label && !url) continue;
+    out.push({label, url, kind});
+  }
+  return out;
+}
+$("addWaBtn").addEventListener("click", () => {
+  const r = addExtraRow({label:"WhatsApp 2", url:"https://wa.me/20", kind:"whatsapp"});
+  r.querySelector(".x-url").focus();
+});
+$("addTtBtn").addEventListener("click", () => {
+  const r = addExtraRow({label:"TikTok", url:"https://tiktok.com/@", kind:"tiktok"});
+  r.querySelector(".x-url").focus();
+});
+$("addExtraBtn").addEventListener("click", () => {
+  const r = addExtraRow({label:"", url:"https://", kind:"link"});
+  r.querySelector(".x-label").focus();
+});
+
 async function loadProfile(){
   FIELDS.forEach(f => { $("f-"+f).value = DEFAULTS[f] || ""; });
   try {
@@ -128,6 +203,11 @@ async function loadProfile(){
     if (snap.exists()) {
       const d = snap.data();
       FIELDS.forEach(f => { if (typeof d[f] === "string") $("f-"+f).value = d[f]; });
+      $("extraList").innerHTML = "";
+      try {
+        const extras = JSON.parse(d.extraButtonsJson || "[]");
+        if (Array.isArray(extras)) extras.forEach(addExtraRow);
+      } catch (e) {}
       showMsg("اتحمّلت بياناتك الحالية من قاعدة البيانات. عدّل ودوس حفظ.", true);
     } else {
       showMsg("لسه مفيش بيانات محفوظة، دي البيانات الافتراضية. دوس حفظ عشان تتسجل وتبقى قابلة للتعديل على طول.", true);
@@ -165,12 +245,21 @@ $("saveBtn").addEventListener("click", async () => {
   const data = {};
   for (const f of FIELDS) data[f] = $("f-"+f).value.trim();
   if (!data.name) { showMsg("الاسم ما ينفعش يبقى فاضي.", false); return; }
-  for (const f of ["github","facebook","instagram","linkedin","tiktok"]) {
+  for (const f of ["github","facebook","instagram","linkedin","tiktok","durraUrl"]) {
     if (data[f] && !/^https:\/\//i.test(data[f])) {
       showMsg("رابط " + f + " لازم يبدأ بـ https:// — أو سيبه فاضي عشان يختفي.", false);
       return;
     }
   }
+  const extras = collectExtra();
+  for (const x of extras) {
+    if (!x.label || !x.url) { showMsg("كل زرار إضافي لازم له اسم ولينك، أو شيله خالص.", false); return; }
+    if (!/^(https:\/\/|tel:|mailto:)/i.test(x.url)) {
+      showMsg("لينك الزرار «" + x.label + "» لازم يبدأ بـ https://", false);
+      return;
+    }
+  }
+  data.extraButtonsJson = JSON.stringify(extras);
   const btn = $("saveBtn");
   btn.disabled = true; btn.textContent = "بيحفظ...";
   try {
