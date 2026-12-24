@@ -53,11 +53,14 @@
   .not-shown{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:900;background:rgba(255,176,46,.13);border:1px solid rgba(255,176,46,.55);color:#ffc966}
   .preview{margin-top:14px;border:1.5px dashed var(--line);border-radius:16px;padding:14px;background:rgba(0,0,0,.3)}
   .preview-title{font-weight:900;margin-bottom:10px}
-  .preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .preview-chip{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:8px;border-radius:14px;border:1.5px solid rgba(34,230,255,.45);background:rgba(34,230,255,.08);font-weight:900;font-size:14px;overflow-wrap:anywhere}
+  .preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .preview-chip{display:flex;align-items:center;justify-content:center;text-align:center;min-height:64px;padding:13px 12px;border-radius:18px;border:1.5px solid rgba(34,230,255,.45);background:rgba(34,230,255,.08);font-weight:900;font-size:16px;overflow-wrap:anywhere}
   .preview-chip.full{grid-column:1/-1}
-  .preview-chip.small{min-height:42px;font-size:12.5px}
-  .preview-chip.large{min-height:72px;font-size:17px}
+  .preview-chip.main{min-height:72px;font-size:20px}
+  .preview-chip.small{min-height:52px;padding:9px 10px;border-radius:15px;font-size:14px}
+  .preview-chip.large{min-height:82px;padding:16px 14px;border-radius:21px;font-size:19px}
+  .preview-chip.main.small{font-size:16px}
+  .preview-chip.main.large{font-size:23px}
   .preview-empty{color:var(--muted);font-weight:700}
 </style>
 </head>
@@ -184,7 +187,7 @@ function rulesHelp(){
 
 
 const KINDS = [["whatsapp","واتساب"],["tiktok","تيك توك"],["facebook","فيسبوك"],["instagram","إنستجرام"],["linkedin","LinkedIn"],["github","GitHub"],["youtube","يوتيوب"],["telegram","تيليجرام"],["website","ويب سايت"],["email","إيميل"],["call","اتصال"],["link","لينك عادي"]];
-function addExtraRow(item){
+function addExtraRow(item, shouldRender = true){
   item = item || {};
   const wrap = document.createElement("div");
   wrap.className = "extra-row";
@@ -205,7 +208,7 @@ function addExtraRow(item){
   wrap.querySelector(".x-url").addEventListener("input", renderLayout);
   wrap.querySelector(".remove").addEventListener("click", () => { wrap.remove(); renderLayout(); });
   $("extraList").appendChild(wrap);
-  renderLayout();
+  if (shouldRender) renderLayout();
   return wrap;
 }
 function collectExtra(){
@@ -278,7 +281,31 @@ function syncLayout(){
   layoutState = kept;
   return defs;
 }
-function renderLayout(){
+// القيم الظاهرة في قوائم التحكم هي مصدر الحقيقة للمعاينة والحفظ.
+// ده بيمنع أي اختلاف لو المتصفح استرجع قيمة قائمة أو حدث التغيير ما وصلش.
+function collectLayoutFromDom(){
+  const rows = document.querySelectorAll("#layoutList .layout-row[data-btn-id]");
+  if (!rows.length) return false;
+  const seen = new Set();
+  const collected = [];
+  for (const row of rows) {
+    const id = row.dataset.btnId;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const widthSel = row.querySelector(".l-width");
+    const sizeSel = row.querySelector(".l-size");
+    collected.push({
+      id,
+      width: widthSel && widthSel.value === "full" ? "full" : "half",
+      size: sizeSel && ["small","normal","large"].includes(sizeSel.value) ? sizeSel.value : "normal"
+    });
+  }
+  if (!collected.length) return false;
+  layoutState = collected;
+  return true;
+}
+function renderLayout(preserveDom = true){
+  if (preserveDom) collectLayoutFromDom();
   const list = $("layoutList");
   if (!list) return;
   const defs = syncLayout();
@@ -288,6 +315,7 @@ function renderLayout(){
     const def = defById.get(entry.id);
     const row = document.createElement("div");
     row.className = "layout-row";
+    row.dataset.btnId = entry.id;
     const shown = buttonVisible(entry.id);
     row.innerHTML =
       '<div class="layout-head"><span class="layout-pos">' + (i+1) + '</span>' +
@@ -298,9 +326,9 @@ function renderLayout(){
       '</span></div>' +
       (shown ? "" : '<span class="not-shown">مش ظاهر دلوقتي — رابطه/رقمه فاضي</span>') +
       '<div class="layout-controls">' +
-      '<div><label>العرض</label><select class="l-width">' +
+      '<div><label>العرض</label><select class="l-width" autocomplete="off">' +
       '<option value="half">نص الشاشة</option><option value="full">عرض كامل</option></select></div>' +
-      '<div><label>الحجم</label><select class="l-size">' +
+      '<div><label>الحجم</label><select class="l-size" autocomplete="off">' +
       '<option value="small">صغير</option><option value="normal">عادي</option><option value="large">كبير</option></select></div>' +
       '</div>';
     row.querySelector(".layout-name").textContent = def ? def.label : entry.id;
@@ -312,21 +340,28 @@ function renderLayout(){
     const widthSel = row.querySelector(".l-width"), sizeSel = row.querySelector(".l-size");
     widthSel.value = entry.width;
     sizeSel.value = entry.size;
-    widthSel.addEventListener("change", () => { entry.width = widthSel.value; renderPreview(); });
-    sizeSel.addEventListener("change", () => { entry.size = sizeSel.value; renderPreview(); });
+    const syncPreviewFromControls = () => { collectLayoutFromDom(); renderPreview(); };
+    for (const sel of [widthSel, sizeSel]) {
+      sel.addEventListener("input", syncPreviewFromControls);
+      sel.addEventListener("change", syncPreviewFromControls);
+      sel.addEventListener("focusout", syncPreviewFromControls);
+    }
     list.appendChild(row);
   });
   renderPreview();
 }
 function moveLayout(i, delta){
+  collectLayoutFromDom();
+  syncLayout();
   const j = i + delta;
   if (j < 0 || j >= layoutState.length) return;
   const tmp = layoutState[i]; layoutState[i] = layoutState[j]; layoutState[j] = tmp;
-  renderLayout();
+  renderLayout(false);
 }
 function renderPreview(){
   const grid = $("layoutPreview");
   if (!grid) return;
+  collectLayoutFromDom();
   const defById = new Map(buttonDefs().map(d => [d.id, d]));
   grid.innerHTML = "";
   let any = false;
@@ -334,7 +369,8 @@ function renderPreview(){
     if (!buttonVisible(entry.id)) continue;
     any = true;
     const chip = document.createElement("div");
-    chip.className = "preview-chip" + (entry.width === "full" ? " full" : "") +
+    chip.className = "preview-chip" + (entry.id === "save" ? " main" : "") +
+      (entry.width === "full" ? " full" : "") +
       (entry.size !== "normal" ? " " + entry.size : "");
     const def = defById.get(entry.id);
     chip.textContent = def ? def.label : entry.id;
@@ -344,13 +380,14 @@ function renderPreview(){
 }
 $("resetLayoutBtn").addEventListener("click", () => {
   layoutState = buttonDefs().map(d => ({id:d.id, width:d.width, size:d.size}));
-  renderLayout();
+  renderLayout(false);
   showMsg("رجع الترتيب والأحجام الأصلية في المعاينة. دوس حفظ عشان يظهر في الموقع.", true);
 });
 for (const f of ["phone","email","github","facebook","instagram","linkedin","tiktok"]) {
-  $("f-"+f).addEventListener("input", renderLayout);
+  $("f-"+f).addEventListener("input", () => renderLayout());
 }
-renderLayout();
+window.addEventListener("pageshow", () => { collectLayoutFromDom(); renderPreview(); });
+renderLayout(false);
 
 async function loadProfile(){
   FIELDS.forEach(f => { $("f-"+f).value = DEFAULTS[f] || ""; });
@@ -366,12 +403,12 @@ async function loadProfile(){
       $("extraList").innerHTML = "";
       try {
         const extras = JSON.parse(d.extraButtonsJson || "[]");
-        if (Array.isArray(extras)) extras.forEach(addExtraRow);
+        if (Array.isArray(extras)) extras.forEach(item => addExtraRow(item, false));
       } catch (e) {}
-      renderLayout();
+      renderLayout(false);
       showMsg("اتحمّلت بياناتك الحالية من قاعدة البيانات. عدّل ودوس حفظ.", true);
     } else {
-      renderLayout();
+      renderLayout(false);
       showMsg("لسه مفيش بيانات محفوظة، دي البيانات الافتراضية. دوس حفظ عشان تتسجل وتبقى قابلة للتعديل على طول.", true);
     }
   } catch (e) {
@@ -422,7 +459,9 @@ $("saveBtn").addEventListener("click", async () => {
     }
   }
   data.extraButtonsJson = JSON.stringify(extras);
+  collectLayoutFromDom();
   syncLayout();
+  renderPreview();
   data.buttonLayoutJson = JSON.stringify(layoutState);
   const btn = $("saveBtn");
   btn.disabled = true; btn.textContent = "بيحفظ...";
