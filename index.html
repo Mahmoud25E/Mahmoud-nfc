@@ -122,6 +122,14 @@
   .btn.extra{background:rgba(198,255,46,.09);border-color:rgba(198,255,46,.55);color:#dcff8a}
   .btn.extra svg{stroke:#dcff8a}
   .btn[hidden]{display:none}
+  .btn.size-small{min-height:52px;padding:9px 10px;font-size:14px;border-radius:15px}
+  .btn.size-small svg{width:18px;height:18px}
+  .btn.size-large{min-height:82px;padding:16px 14px;font-size:19px;border-radius:21px}
+  .btn.size-large svg{width:26px;height:26px}
+  .btn.main.size-small{font-size:16px}
+  .btn.main.size-large{font-size:23px}
+  .btn.w-full{grid-column:1/-1}
+  .btn.w-half{grid-column:auto}
 
   .durra{margin-top:26px}
   .durra a{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 18px;border-radius:18px;
@@ -236,7 +244,8 @@
   "tiktok": "",
   "durraLabel": "DURRA Brand",
   "durraUrl": "https://mahmoud25e.github.io/durra-store/",
-  "extraButtonsJson": "[]"
+  "extraButtonsJson": "[]",
+  "buttonLayoutJson": "[]"
 }
 </script>
 <script>
@@ -278,7 +287,7 @@
     var list = [];
     try { list = JSON.parse(cfg.extraButtonsJson || "[]"); } catch (e) { list = []; }
     if (!Array.isArray(list)) list = [];
-    list.slice(0, 12).forEach(function(item){
+    list.slice(0, 12).forEach(function(item, itemIndex){
       if (!item) return;
       var label = String(item.label || "").trim().slice(0, 40);
       var url = safeUrl(item.url);
@@ -286,6 +295,7 @@
       var kind = String(item.kind || "link").toLowerCase();
       var a = document.createElement("a");
       a.className = "btn extra-btn " + (KIND_CLASS[kind] || "extra");
+      a.dataset.btnId = String(item.id || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 60) || ("extra-" + itemIndex);
       a.href = url;
       if (/^https:\/\//i.test(url)) { a.target = "_blank"; a.rel = "noopener"; }
       var span = document.createElement("span");
@@ -329,6 +339,37 @@
       box.hidden = false;
     } else box.hidden = true;
     renderExtra();
+    applyLayout();
+  }
+  var BUILTIN_BTN_IDS = {saveBtn:"save", callBtn:"call", waBtn:"whatsapp", ghBtn:"github",
+    mailBtn:"email", fbBtn:"facebook", igBtn:"instagram", liBtn:"linkedin", ttBtn:"tiktok"};
+  function applyLayout(){
+    var cta = document.getElementById("cta");
+    var layout = [];
+    try { layout = JSON.parse(cfg.buttonLayoutJson || "[]"); } catch (e) { layout = []; }
+    if (!Array.isArray(layout)) layout = [];
+    var byId = {};
+    layout.forEach(function(entry, i){
+      if (!entry || typeof entry.id !== "string") return;
+      byId[entry.id] = {
+        order: i,
+        width: entry.width === "full" ? "full" : (entry.width === "half" ? "half" : ""),
+        size: ["small","normal","large"].indexOf(entry.size) >= 0 ? entry.size : ""
+      };
+    });
+    var children = Array.prototype.slice.call(cta.children);
+    children.forEach(function(el, i){
+      var id = el.dataset.btnId || BUILTIN_BTN_IDS[el.id] || "";
+      el.dataset.btnId = id;
+      var entry = byId[id];
+      el.classList.remove("size-small","size-normal","size-large","w-full","w-half");
+      if (entry && entry.size && entry.size !== "normal") el.classList.add("size-" + entry.size);
+      if (entry && entry.width) el.classList.add("w-" + entry.width);
+      el.dataset.layoutOrder = entry ? entry.order : 1000 + i;
+    });
+    children.sort(function(a, b){
+      return Number(a.dataset.layoutOrder) - Number(b.dataset.layoutOrder);
+    }).forEach(function(el){ cta.appendChild(el); });
   }
   applyCfg();
 

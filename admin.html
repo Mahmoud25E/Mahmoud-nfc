@@ -40,6 +40,25 @@
   .mini{width:auto;min-height:46px;padding:10px 16px;margin-top:0;font-size:15px;background:rgba(34,230,255,.12);border:1.5px solid rgba(34,230,255,.5);color:#7deeff;border-radius:14px}
   .remove{width:auto;min-height:42px;padding:8px 14px;margin-top:12px;font-size:14px;background:rgba(255,62,165,.12);border:1.5px solid rgba(255,62,165,.55);color:#ff8ac6;border-radius:12px}
   h2{font-size:19px;margin:26px 0 2px}
+  .layout-row{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px;background:rgba(0,0,0,.22)}
+  .layout-head{display:flex;align-items:center;gap:10px}
+  .layout-name{font-weight:900;font-size:16px;flex:1;min-width:0;overflow-wrap:anywhere}
+  .layout-pos{color:var(--muted);font-weight:900;font-size:13px;flex:none}
+  .move-btns{display:flex;gap:6px;flex:none}
+  .move{width:44px;min-height:44px;margin-top:0;padding:0;font-size:19px;background:rgba(34,230,255,.12);border:1.5px solid rgba(34,230,255,.5);color:#7deeff;border-radius:12px}
+  .move:disabled{opacity:.3;cursor:default}
+  .layout-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .layout-controls label{margin:0 0 5px;font-size:13px;color:var(--muted)}
+  .layout-controls select{padding:10px 12px;font-size:15px}
+  .not-shown{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:900;background:rgba(255,176,46,.13);border:1px solid rgba(255,176,46,.55);color:#ffc966}
+  .preview{margin-top:14px;border:1.5px dashed var(--line);border-radius:16px;padding:14px;background:rgba(0,0,0,.3)}
+  .preview-title{font-weight:900;margin-bottom:10px}
+  .preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .preview-chip{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:8px;border-radius:14px;border:1.5px solid rgba(34,230,255,.45);background:rgba(34,230,255,.08);font-weight:900;font-size:14px;overflow-wrap:anywhere}
+  .preview-chip.full{grid-column:1/-1}
+  .preview-chip.small{min-height:42px;font-size:12.5px}
+  .preview-chip.large{min-height:72px;font-size:17px}
+  .preview-empty{color:var(--muted);font-weight:700}
 </style>
 </head>
 <body>
@@ -114,6 +133,17 @@
       <button class="mini" id="addExtraBtn" type="button">+ زرار مخصص</button>
     </div>
 
+    <h2>مكان وحجم الأزرار</h2>
+    <p class="hint">رتّب الأزرار بالأسهم (⬆ ⬇)، واختار لكل زرار عرضه (نص الشاشة ولا عرض كامل) وحجمه (صغير / عادي / كبير). المعاينة تحت بتوريك الشكل قبل الحفظ، والتعديل يظهر في الموقع على طول بعد ما تدوس حفظ.</p>
+    <div id="layoutList"></div>
+    <div class="preview">
+      <div class="preview-title">معاينة ترتيب وأحجام الأزرار</div>
+      <div class="preview-grid" id="layoutPreview"></div>
+    </div>
+    <div class="mini-row">
+      <button class="mini" id="resetLayoutBtn" type="button">رجّع الترتيب والأحجام الأصلية</button>
+    </div>
+
     <button class="primary" id="saveBtn" type="button">حفظ — يظهر على طول</button>
     <button class="ghost" id="logoutBtn" type="button">خروج</button>
   </section>
@@ -165,11 +195,17 @@ function addExtraRow(item){
     KINDS.map(k => '<option value="' + k[0] + '">' + k[1] + '</option>').join("") +
     '</select>' +
     '<button class="remove" type="button">شيل الزرار ده</button>';
+  wrap.dataset.xid = (typeof item.id === "string" && item.id)
+    ? item.id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 60)
+    : "extra-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   wrap.querySelector(".x-label").value = item.label || "";
   wrap.querySelector(".x-url").value = item.url || "";
   wrap.querySelector(".x-kind").value = item.kind || "link";
-  wrap.querySelector(".remove").addEventListener("click", () => wrap.remove());
+  wrap.querySelector(".x-label").addEventListener("input", renderLayout);
+  wrap.querySelector(".x-url").addEventListener("input", renderLayout);
+  wrap.querySelector(".remove").addEventListener("click", () => { wrap.remove(); renderLayout(); });
   $("extraList").appendChild(wrap);
+  renderLayout();
   return wrap;
 }
 function collectExtra(){
@@ -179,7 +215,7 @@ function collectExtra(){
     const url = row.querySelector(".x-url").value.trim();
     const kind = row.querySelector(".x-kind").value;
     if (!label && !url) continue;
-    out.push({label, url, kind});
+    out.push({id: row.dataset.xid || "", label, url, kind});
   }
   return out;
 }
@@ -196,6 +232,126 @@ $("addExtraBtn").addEventListener("click", () => {
   r.querySelector(".x-label").focus();
 });
 
+const BUILTIN_BUTTONS = [
+  {id:"save", label:"حفظ رقمي عندك", width:"full", size:"normal"},
+  {id:"call", label:"اتصال", width:"half", size:"normal"},
+  {id:"whatsapp", label:"واتساب", width:"half", size:"normal"},
+  {id:"github", label:"GitHub", width:"half", size:"normal"},
+  {id:"email", label:"إيميل", width:"half", size:"normal"},
+  {id:"facebook", label:"فيسبوك", width:"half", size:"normal"},
+  {id:"instagram", label:"إنستجرام", width:"half", size:"normal"},
+  {id:"linkedin", label:"LinkedIn", width:"half", size:"normal"},
+  {id:"tiktok", label:"تيك توك", width:"half", size:"normal"}
+];
+let layoutState = [];
+function buttonDefs(){
+  const defs = BUILTIN_BUTTONS.map(b => ({...b}));
+  for (const row of document.querySelectorAll(".extra-row")) {
+    const label = row.querySelector(".x-label").value.trim();
+    defs.push({id: row.dataset.xid, label: label || "زرار إضافي", width:"half", size:"normal", extra:true});
+  }
+  return defs;
+}
+function buttonVisible(id){
+  const val = f => ($("f-"+f) ? $("f-"+f).value.trim() : "");
+  if (id === "save") return true;
+  if (id === "call" || id === "whatsapp") return !!val("phone");
+  if (["email","github","facebook","instagram","linkedin","tiktok"].includes(id)) return !!val(id);
+  for (const row of document.querySelectorAll(".extra-row")) {
+    if (row.dataset.xid === id)
+      return !!(row.querySelector(".x-label").value.trim() && row.querySelector(".x-url").value.trim());
+  }
+  return true;
+}
+function syncLayout(){
+  const defs = buttonDefs();
+  const byId = new Map(defs.map(d => [d.id, d]));
+  const kept = [];
+  for (const entry of layoutState) {
+    if (!byId.has(entry.id)) continue;
+    kept.push({id: entry.id,
+      width: entry.width === "full" ? "full" : "half",
+      size: ["small","normal","large"].includes(entry.size) ? entry.size : "normal"});
+    byId.delete(entry.id);
+  }
+  for (const d of defs) if (byId.has(d.id)) kept.push({id:d.id, width:d.width, size:d.size});
+  layoutState = kept;
+  return defs;
+}
+function renderLayout(){
+  const list = $("layoutList");
+  if (!list) return;
+  const defs = syncLayout();
+  const defById = new Map(defs.map(d => [d.id, d]));
+  list.innerHTML = "";
+  layoutState.forEach((entry, i) => {
+    const def = defById.get(entry.id);
+    const row = document.createElement("div");
+    row.className = "layout-row";
+    const shown = buttonVisible(entry.id);
+    row.innerHTML =
+      '<div class="layout-head"><span class="layout-pos">' + (i+1) + '</span>' +
+      '<span class="layout-name"></span>' +
+      '<span class="move-btns">' +
+      '<button class="move" type="button" data-move="-1" aria-label="طلّع الزرار فوق">⬆</button>' +
+      '<button class="move" type="button" data-move="1" aria-label="نزّل الزرار تحت">⬇</button>' +
+      '</span></div>' +
+      (shown ? "" : '<span class="not-shown">مش ظاهر دلوقتي — رابطه/رقمه فاضي</span>') +
+      '<div class="layout-controls">' +
+      '<div><label>العرض</label><select class="l-width">' +
+      '<option value="half">نص الشاشة</option><option value="full">عرض كامل</option></select></div>' +
+      '<div><label>الحجم</label><select class="l-size">' +
+      '<option value="small">صغير</option><option value="normal">عادي</option><option value="large">كبير</option></select></div>' +
+      '</div>';
+    row.querySelector(".layout-name").textContent = def ? def.label : entry.id;
+    const up = row.querySelector('[data-move="-1"]'), down = row.querySelector('[data-move="1"]');
+    up.disabled = i === 0;
+    down.disabled = i === layoutState.length - 1;
+    up.addEventListener("click", () => moveLayout(i, -1));
+    down.addEventListener("click", () => moveLayout(i, 1));
+    const widthSel = row.querySelector(".l-width"), sizeSel = row.querySelector(".l-size");
+    widthSel.value = entry.width;
+    sizeSel.value = entry.size;
+    widthSel.addEventListener("change", () => { entry.width = widthSel.value; renderPreview(); });
+    sizeSel.addEventListener("change", () => { entry.size = sizeSel.value; renderPreview(); });
+    list.appendChild(row);
+  });
+  renderPreview();
+}
+function moveLayout(i, delta){
+  const j = i + delta;
+  if (j < 0 || j >= layoutState.length) return;
+  const tmp = layoutState[i]; layoutState[i] = layoutState[j]; layoutState[j] = tmp;
+  renderLayout();
+}
+function renderPreview(){
+  const grid = $("layoutPreview");
+  if (!grid) return;
+  const defById = new Map(buttonDefs().map(d => [d.id, d]));
+  grid.innerHTML = "";
+  let any = false;
+  for (const entry of layoutState) {
+    if (!buttonVisible(entry.id)) continue;
+    any = true;
+    const chip = document.createElement("div");
+    chip.className = "preview-chip" + (entry.width === "full" ? " full" : "") +
+      (entry.size !== "normal" ? " " + entry.size : "");
+    const def = defById.get(entry.id);
+    chip.textContent = def ? def.label : entry.id;
+    grid.appendChild(chip);
+  }
+  if (!any) grid.innerHTML = '<span class="preview-empty">مفيش أزرار ظاهرة دلوقتي.</span>';
+}
+$("resetLayoutBtn").addEventListener("click", () => {
+  layoutState = buttonDefs().map(d => ({id:d.id, width:d.width, size:d.size}));
+  renderLayout();
+  showMsg("رجع الترتيب والأحجام الأصلية في المعاينة. دوس حفظ عشان يظهر في الموقع.", true);
+});
+for (const f of ["phone","email","github","facebook","instagram","linkedin","tiktok"]) {
+  $("f-"+f).addEventListener("input", renderLayout);
+}
+renderLayout();
+
 async function loadProfile(){
   FIELDS.forEach(f => { $("f-"+f).value = DEFAULTS[f] || ""; });
   try {
@@ -203,13 +359,19 @@ async function loadProfile(){
     if (snap.exists()) {
       const d = snap.data();
       FIELDS.forEach(f => { if (typeof d[f] === "string") $("f-"+f).value = d[f]; });
+      try {
+        const savedLayout = JSON.parse(d.buttonLayoutJson || "[]");
+        if (Array.isArray(savedLayout)) layoutState = savedLayout;
+      } catch (e) {}
       $("extraList").innerHTML = "";
       try {
         const extras = JSON.parse(d.extraButtonsJson || "[]");
         if (Array.isArray(extras)) extras.forEach(addExtraRow);
       } catch (e) {}
+      renderLayout();
       showMsg("اتحمّلت بياناتك الحالية من قاعدة البيانات. عدّل ودوس حفظ.", true);
     } else {
+      renderLayout();
       showMsg("لسه مفيش بيانات محفوظة، دي البيانات الافتراضية. دوس حفظ عشان تتسجل وتبقى قابلة للتعديل على طول.", true);
     }
   } catch (e) {
@@ -260,6 +422,8 @@ $("saveBtn").addEventListener("click", async () => {
     }
   }
   data.extraButtonsJson = JSON.stringify(extras);
+  syncLayout();
+  data.buttonLayoutJson = JSON.stringify(layoutState);
   const btn = $("saveBtn");
   btn.disabled = true; btn.textContent = "بيحفظ...";
   try {
