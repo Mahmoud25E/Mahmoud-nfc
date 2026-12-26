@@ -105,7 +105,9 @@
      refuses to start unless the finger is inside that silhouette, so
      touching the background does nothing at all. No touch = no effect. */
   .body-clip{position:absolute;inset:0;pointer-events:none;clip-path:polygon(40% 13%,47% 11%,54% 13%,57% 18%,58% 26%,56% 34%,52% 39%,58% 41%,68% 44%,77% 48%,82% 56%,84% 72%,83% 100%,22% 100%,21% 76%,22% 61%,26% 50%,34% 42%,38% 40%,36% 34%,35% 25%,36% 17%)}
-  .chrome-layer{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .18s ease}
+  .chrome-layer{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .18s ease;
+    -webkit-mask-image:radial-gradient(circle 58px at var(--touch-x,50%) var(--touch-y,50%),#000 0 34px,transparent 58px);
+            mask-image:radial-gradient(circle 58px at var(--touch-x,50%) var(--touch-y,50%),#000 0 34px,transparent 58px)}
   .chrome-layer.on{opacity:1}
   .chrome-layer img{filter:grayscale(1) invert(.88) contrast(1.55) brightness(.66)}
   .chrome-layer .eye{position:absolute;top:25.2%;width:6.2%;aspect-ratio:1.7;border-radius:50%;
@@ -121,30 +123,27 @@
     box-shadow:0 10px 28px rgba(255,62,165,.55);animation:float 5s ease-in-out infinite}
   .pulse-badge svg{width:34px;height:34px;stroke:#fff}
 
-  /* Name: fixed vertically for the whole page height, so scrolling never
-     moves it. The letters that fall over the photo are transparent
-     (outline only, the photo shows through them); the rest of the name
-     stays in full colour. Two identical fixed copies are masked against
-     the photo circle, whose viewport position the script keeps updated. */
+  /* Name: fixed straight (horizontal, not flipped) behind the page, so
+     scrolling never moves it. The letters that fall over anything on
+     the page are transparent (outline only, what is under them shows
+     through); the rest of the name stays in full colour. Two identical
+     fixed copies are masked against the page elements, whose viewport
+     positions the script keeps updated. */
   h1,.name-over{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
-    writing-mode:vertical-lr;text-orientation:mixed;pointer-events:none;user-select:none;
+    pointer-events:none;user-select:none;
     font-family:"Inter Tight","Cairo",system-ui,sans-serif;font-weight:900;
-    font-size:clamp(72px,20vw,104px);line-height:1.02;letter-spacing:.04em;margin:0;
-    max-height:100svh;white-space:nowrap;text-transform:uppercase;text-align:center}
+    font-size:clamp(48px,15.5vw,96px);line-height:.98;letter-spacing:.02em;margin:0;
+    max-height:100svh;white-space:nowrap;text-transform:uppercase;text-align:center;
+    -webkit-mask-size:100% 100%;mask-size:100% 100%;
+    -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   h1{z-index:0;
     background:linear-gradient(180deg,var(--lime),var(--cyan) 38%,var(--violet) 68%,var(--pink));
     -webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(0 4px 18px rgba(34,230,255,.28));
-    -webkit-mask-image:radial-gradient(circle var(--photo-r,0px) at var(--photo-x,50%) var(--photo-y,50%),transparent 0 99%,#000 100%);
-            mask-image:radial-gradient(circle var(--photo-r,0px) at var(--photo-x,50%) var(--photo-y,50%),transparent 0 99%,#000 100%)}
+    filter:drop-shadow(0 4px 18px rgba(34,230,255,.28))}
   .name-over{z-index:2;color:transparent;
-    -webkit-text-stroke:2px rgba(234,255,255,.9);
-    -webkit-mask-image:radial-gradient(circle var(--photo-r,0px) at var(--photo-x,50%) var(--photo-y,50%),#000 0 99%,transparent 100%);
-            mask-image:radial-gradient(circle var(--photo-r,0px) at var(--photo-x,50%) var(--photo-y,50%),#000 0 99%,transparent 100%)}
+    -webkit-text-stroke:2px rgba(234,255,255,.9)}
   h1 .name-line,.name-over .name-line{display:block}
-  .touch-hint{margin:46px auto 0;font-size:12.5px;font-weight:700;letter-spacing:.4px;color:var(--muted)}
-  .touch-hint b{color:var(--cyan)}
-  .tagline{margin:16px auto 0;font-size:clamp(14px,4.2vw,19px);font-weight:900;letter-spacing:.6px;color:var(--ink);line-height:1.6}
+  .tagline{margin:46px auto 0;font-size:clamp(14px,4.2vw,19px);font-weight:900;letter-spacing:.6px;color:var(--ink);line-height:1.6}
   .tagline::before{content:"[ ";color:var(--cyan)}
   .tagline::after{content:" ]";color:var(--cyan)}
   .subtag{margin:7px auto 0;font-size:clamp(13px,3.8vw,15.5px);font-weight:700;color:var(--muted)}
@@ -263,7 +262,6 @@
   </div>
 
   </div>
-  <p class="touch-hint">حط <b>صباعك على جسمي</b> وحرّكه عليه 👆</p>
   <p class="tagline" id="tagline">IT Systems Specialist // IT Automation Expert</p>
   <p class="subtag" id="subtagline">• Coding • Scripting • Making IT Automated •</p>
 
@@ -406,29 +404,65 @@
     var size = parseFloat(getComputedStyle(el).fontSize) || 72;
     var longest = 0;
     el.querySelectorAll(".name-line").forEach(function(line){
-      longest = Math.max(longest, line.scrollHeight);
+      longest = Math.max(longest, line.scrollWidth);
     });
     var availHeight = window.innerHeight * .96;
-    var availWidth = window.innerWidth * .96;
-    var scale = Math.min(1, availHeight / Math.max(1, longest), availWidth / Math.max(1, el.scrollWidth));
+    var availWidth = window.innerWidth * .98;
+    var scale = Math.min(1, availHeight / Math.max(1, el.scrollHeight), availWidth / Math.max(1, longest));
     var fitted = scale < 1 ? Math.max(34, size * scale) + "px" : "";
     el.style.fontSize = fitted;
     var over = document.getElementById("nameOver");
     if (over) over.style.fontSize = fitted;
     syncNameMask();
   }
-  /* The transparent part of the name is exactly where the photo circle
-     is, so the mask follows the photo as the page scrolls. */
+  /* The transparent part of the name is wherever it falls over anything
+     on the page: the photo, the writing, the buttons and the brand link.
+     The mask follows those elements as the page scrolls. */
   function syncNameMask(){
-    var card = document.getElementById("photoCard");
-    if (!card) return;
-    var b = card.getBoundingClientRect();
     var name = document.getElementById("name");
-    var nb = name ? name.getBoundingClientRect() : {left:0, top:0};
-    var root = document.documentElement.style;
-    root.setProperty("--photo-x", (b.left + b.width / 2 - nb.left) + "px");
-    root.setProperty("--photo-y", (b.top + b.height / 2 - nb.top) + "px");
-    root.setProperty("--photo-r", (b.width / 2) + "px");
+    var over = document.getElementById("nameOver");
+    if (!name || !over) return;
+    var nb = name.getBoundingClientRect();
+    if (!nb.width || !nb.height) return;
+    var shapes = [];
+    function addRect(r){
+      if (r.width > 0 && r.height > 0)
+        shapes.push("<rect x='" + (r.left - nb.left).toFixed(1) + "' y='" + (r.top - nb.top).toFixed(1) +
+          "' width='" + r.width.toFixed(1) + "' height='" + r.height.toFixed(1) + "'/>");
+    }
+    var card = document.getElementById("photoCard");
+    if (card) {
+      var b = card.getBoundingClientRect();
+      shapes.push("<circle cx='" + (b.left + b.width / 2 - nb.left).toFixed(1) +
+        "' cy='" + (b.top + b.height / 2 - nb.top).toFixed(1) +
+        "' r='" + (b.width / 2).toFixed(1) + "'/>");
+    }
+    document.querySelectorAll(
+      "main .pill, main .sticker, main .pulse-badge, main .btn, main .durra a"
+    ).forEach(function(el){
+      if (el.closest("[hidden]")) return;
+      addRect(el.getBoundingClientRect());
+    });
+    ["tagline", "subtagline"].forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el || el.hidden || !el.textContent.trim()) return;
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      Array.prototype.forEach.call(range.getClientRects(), addRect);
+    });
+    function mask(invert){
+      var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " +
+        nb.width.toFixed(1) + " " + nb.height.toFixed(1) + "' preserveAspectRatio='none'>" +
+        (invert
+          ? "<g fill='white'>" + shapes.join("") + "</g>"
+          : "<defs><mask id='m'><rect width='100%' height='100%' fill='white'/>" +
+            "<g fill='black'>" + shapes.join("") + "</g></mask></defs>" +
+            "<rect width='100%' height='100%' fill='white' mask='url(#m)'/>") +
+        "</svg>";
+      return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+    }
+    name.style.webkitMaskImage = name.style.maskImage = mask(false);
+    over.style.webkitMaskImage = over.style.maskImage = mask(true);
   }
   window.addEventListener("resize", fitName);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitName);
@@ -493,6 +527,7 @@
     } else box.hidden = true;
     renderExtra();
     applyLayout();
+    syncNameMask();
   }
   var BUILTIN_BTN_IDS = {saveBtn:"save", callBtn:"call", waBtn:"whatsapp", ghBtn:"github",
     mailBtn:"email", fbBtn:"facebook", igBtn:"instagram", liBtn:"linkedin", ttBtn:"tiktok"};
@@ -558,10 +593,8 @@
   window.addEventListener("scroll", syncNameMask, {passive:true});
   var card = document.getElementById("photoCard");
   if (card) {
-    /* Touching the body changes the shape of the body itself only:
-       the whole body turns chrome while the finger is on it. There is
-       no circle or spot drawn on the photo, and touching the
-       background does nothing at all. */
+    /* Only the spot under the finger turns chrome, clipped to the body.
+       Touching the background does nothing at all. */
     var layer = document.getElementById("chromeLayer");
     var baseImg = card.querySelector("img");
     if (layer && baseImg) {
@@ -585,16 +618,23 @@
         }
         return inside;
       }
+      function placeSpot(e){
+        var b = card.getBoundingClientRect();
+        layer.style.setProperty("--touch-x", (e.clientX - b.left) + "px");
+        layer.style.setProperty("--touch-y", (e.clientY - b.top) + "px");
+      }
       card.addEventListener("pointerdown", function(e){
         if (!onBody(e)) return; /* background touch: nothing happens */
         touching = true;
         try { card.setPointerCapture(e.pointerId); } catch (err) {}
+        placeSpot(e);
         layer.classList.add("on");
       });
       card.addEventListener("pointermove", function(e){
         if (!touching) return;
-        /* Finger on the body: shape changed. Finger off the body: back. */
-        layer.classList.toggle("on", onBody(e));
+        /* The chrome spot follows the finger, only while it is on the body. */
+        if (onBody(e)) { placeSpot(e); layer.classList.add("on"); }
+        else layer.classList.remove("on");
       });
       function endTouch(){
         if (!touching) return;
