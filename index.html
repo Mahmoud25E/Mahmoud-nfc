@@ -57,8 +57,9 @@
   .loader-initials span{opacity:0;transform:translateY(28px) scale(.72) rotate(-5deg);
     -webkit-background-clip:text;background-clip:text;color:transparent;
     animation:initial-in .55s cubic-bezier(.2,1.45,.35,1) both,
-              initial-move .72s ease-in-out infinite alternate;
-    animation-delay:calc(var(--i) * .28s),calc(.55s + var(--i) * .18s)}
+              initial-move .72s ease-in-out infinite alternate,
+              initial-colors 1.6s linear infinite;
+    animation-delay:calc(var(--i) * .28s),calc(.55s + var(--i) * .18s),calc(var(--i) * .22s)}
   .loader-initials span:nth-child(4n+1){background-image:linear-gradient(135deg,var(--lime),var(--cyan));filter:drop-shadow(0 0 18px rgba(34,230,255,.45))}
   .loader-initials span:nth-child(4n+2){background-image:linear-gradient(135deg,var(--cyan),var(--violet));filter:drop-shadow(0 0 18px rgba(139,92,255,.50))}
   .loader-initials span:nth-child(4n+3){background-image:linear-gradient(135deg,var(--violet),var(--pink));filter:drop-shadow(0 0 18px rgba(255,62,165,.45))}
@@ -67,8 +68,9 @@
   @keyframes initial-move{
     from{opacity:1;transform:translateY(10px) scale(.94) rotate(-4deg)}
     to{opacity:1;transform:translateY(-16px) scale(1.08) rotate(4deg)}}
-  .loader-text{margin-top:15px;font-size:11px;font-weight:900;letter-spacing:.38em;color:var(--muted);text-transform:uppercase}
-
+  @keyframes initial-colors{
+    from{filter:hue-rotate(0deg) drop-shadow(0 0 18px rgba(34,230,255,.45))}
+    to{filter:hue-rotate(360deg) drop-shadow(0 0 18px rgba(34,230,255,.45))}}
   main{position:relative;z-index:1;width:100%;max-width:520px;text-align:center}
   .pill{display:inline-flex;align-items:center;gap:9px;padding:10px 20px;border:1.5px solid rgba(34,230,255,.45);
     border-radius:999px;background:rgba(13,13,43,.65);font-size:13px;font-weight:900;letter-spacing:1.2px;
@@ -99,7 +101,10 @@
   .photo-card{position:absolute;inset:0;cursor:pointer;background:transparent;
     touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     transform-style:preserve-3d;transition:transform .18s ease-out}
-  .photo-card img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+  /* The photo fades out at the bottom so its cut edge never shows. */
+  .photo-card img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%;
+    -webkit-mask-image:linear-gradient(to bottom,#000 76%,transparent 97%);
+            mask-image:linear-gradient(to bottom,#000 76%,transparent 97%)}
   /* Liquid-chrome reveal: ONLY on Mahmoud's body. The whole effect is
      clipped to his silhouette in this exact photo, and the script also
      refuses to start unless the finger is inside that silhouette, so
@@ -212,7 +217,7 @@
     .arc.a,.orbit.a{animation-duration:9s!important;animation-iteration-count:infinite!important}
     .arc.b,.orbit.b{animation-duration:13s!important;animation-iteration-count:infinite!important}
     .arc.c{animation-duration:18s!important;animation-iteration-count:infinite!important}
-    .loader-initials span{animation-duration:.55s,.72s!important;animation-iteration-count:1,infinite!important}
+    .loader-initials span{animation-duration:.55s,.72s,1.6s!important;animation-iteration-count:1,infinite,infinite!important}
   }
 </style>
 </head>
@@ -220,7 +225,6 @@
 <div class="loader" id="loader" role="status" aria-label="Loading Mahmoud Mohamed Abdelwahab">
   <div class="loader-inner">
     <div class="loader-initials" id="loaderInitials" data-initials="MMA" aria-hidden="true"><span style="--i:0">M</span><span style="--i:1">M</span><span style="--i:2">A</span></div>
-    <div class="loader-text">Loading</div>
   </div>
 </div>
 <noscript><style>.loader{display:none}body.loading{overflow:auto}</style></noscript>
@@ -417,7 +421,25 @@
   }
   /* The transparent part of the name is wherever it falls over anything
      on the page: the photo, the writing, the buttons and the brand link.
-     The mask follows those elements as the page scrolls. */
+     The mask is built once in page coordinates and only its position
+     moves while scrolling, so the name never flickers in and out. */
+  var nameMaskReady = false, nameMaskFrame = 0;
+  function positionNameMask(){
+    nameMaskFrame = 0;
+    if (!nameMaskReady) return;
+    var name = document.getElementById("name");
+    var over = document.getElementById("nameOver");
+    if (!name || !over) return;
+    var nb = name.getBoundingClientRect();
+    var pos = (-window.scrollX - nb.left).toFixed(1) + "px " +
+              (-window.scrollY - nb.top).toFixed(1) + "px";
+    [name, over].forEach(function(el){
+      el.style.webkitMaskPosition = el.style.maskPosition = pos;
+    });
+  }
+  function queueNameMaskPosition(){
+    if (!nameMaskFrame) nameMaskFrame = requestAnimationFrame(positionNameMask);
+  }
   function syncNameMask(){
     var name = document.getElementById("name");
     var over = document.getElementById("nameOver");
@@ -427,7 +449,7 @@
     var shapes = [];
     function addRect(r){
       if (r.width > 0 && r.height > 0)
-        shapes.push("<rect x='" + (r.left - nb.left).toFixed(1) + "' y='" + (r.top - nb.top).toFixed(1) +
+        shapes.push("<rect x='" + (r.left + window.scrollX).toFixed(1) + "' y='" + (r.top + window.scrollY).toFixed(1) +
           "' width='" + r.width.toFixed(1) + "' height='" + r.height.toFixed(1) + "'/>");
     }
     var card = document.getElementById("photoCard");
@@ -435,8 +457,8 @@
       var b = card.getBoundingClientRect();
       var body = [[40,13],[47,11],[54,13],[57,18],[58,26],[56,34],[52,39],[58,41],[68,44],[77,48],[82,56],[84,72],[83,100],[22,100],[21,76],[22,61],[26,50],[34,42],[38,40],[36,34],[35,25],[36,17]];
       shapes.push("<polygon points='" + body.map(function(pt){
-        return (b.left + b.width * pt[0] / 100 - nb.left).toFixed(1) + "," +
-               (b.top + b.height * pt[1] / 100 - nb.top).toFixed(1);
+        return (b.left + window.scrollX + b.width * pt[0] / 100).toFixed(1) + "," +
+               (b.top + window.scrollY + b.height * pt[1] / 100).toFixed(1);
       }).join(" ") + "'/>");
     }
     document.querySelectorAll(
@@ -452,9 +474,11 @@
       range.selectNodeContents(el);
       Array.prototype.forEach.call(range.getClientRects(), addRect);
     });
+    var docW = Math.max(document.documentElement.scrollWidth, window.innerWidth);
+    var docH = Math.max(document.documentElement.scrollHeight, window.innerHeight);
     function mask(invert){
       var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " +
-        nb.width.toFixed(1) + " " + nb.height.toFixed(1) + "' preserveAspectRatio='none'>" +
+        docW.toFixed(1) + " " + docH.toFixed(1) + "' preserveAspectRatio='none'>" +
         (invert
           ? "<g fill='white'>" + shapes.join("") + "</g>"
           : "<defs><mask id='m'><rect width='100%' height='100%' fill='white'/>" +
@@ -465,6 +489,11 @@
     }
     name.style.webkitMaskImage = name.style.maskImage = mask(false);
     over.style.webkitMaskImage = over.style.maskImage = mask(true);
+    [name, over].forEach(function(el){
+      el.style.webkitMaskSize = el.style.maskSize = docW.toFixed(1) + "px " + docH.toFixed(1) + "px";
+    });
+    nameMaskReady = true;
+    positionNameMask();
   }
   window.addEventListener("resize", fitName);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitName);
@@ -586,13 +615,15 @@
     setTimeout(function(){
       var loader = document.getElementById("loader");
       document.body.classList.remove("loading");
+      syncNameMask();
       if (!loader) return;
       loader.classList.add("done");
       setTimeout(function(){ loader.remove(); }, reduced ? 50 : 550);
     }, wait);
   });
 
-  window.addEventListener("scroll", syncNameMask, {passive:true});
+  window.addEventListener("scroll", queueNameMaskPosition, {passive:true});
+  window.addEventListener("load", syncNameMask);
   var card = document.getElementById("photoCard");
   if (card) {
     /* Only the spot under the finger turns chrome, clipped to the body.
