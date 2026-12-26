@@ -40,7 +40,37 @@
   .sys{position:fixed;z-index:-1;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:1px;color:rgba(167,167,201,.75);pointer-events:none}
   .sys.tr{top:24%;right:14px}.sys.bl{bottom:16%;left:14px}.sys.br{bottom:6%;right:14px}
 
-  main{width:100%;max-width:520px;text-align:center}
+  /* Loading screen: the first letter of every name appears one by one. */
+  body.loading{overflow:hidden}
+  .loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;
+    background:
+      radial-gradient(560px 380px at 85% -5%,rgba(139,92,255,.42),transparent 65%),
+      radial-gradient(520px 360px at 5% 25%,rgba(34,230,255,.20),transparent 65%),
+      radial-gradient(600px 420px at 90% 90%,rgba(255,62,165,.22),transparent 65%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 55%);
+    transition:opacity .45s ease,visibility .45s ease}
+  .loader.done{opacity:0;visibility:hidden;pointer-events:none}
+  .loader-inner{text-align:center}
+  .loader-initials{display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,24px);
+    font-family:"Inter Tight","Cairo",system-ui,sans-serif;font-size:clamp(68px,22vw,118px);
+    font-weight:900;line-height:1;letter-spacing:.02em}
+  .loader-initials span{opacity:0;transform:translateY(28px) scale(.72) rotate(-5deg);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:initial-in .55s cubic-bezier(.2,1.45,.35,1) both;animation-delay:calc(var(--i) * .28s)}
+  .loader-initials span:nth-child(4n+1){background-image:linear-gradient(135deg,var(--lime),var(--cyan));filter:drop-shadow(0 0 18px rgba(34,230,255,.45))}
+  .loader-initials span:nth-child(4n+2){background-image:linear-gradient(135deg,var(--cyan),var(--violet));filter:drop-shadow(0 0 18px rgba(139,92,255,.50))}
+  .loader-initials span:nth-child(4n+3){background-image:linear-gradient(135deg,var(--violet),var(--pink));filter:drop-shadow(0 0 18px rgba(255,62,165,.45))}
+  .loader-initials span:nth-child(4n+4){background-image:linear-gradient(135deg,var(--pink),var(--amber));filter:drop-shadow(0 0 18px rgba(255,176,46,.45))}
+  @keyframes initial-in{to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+  .loader-line{width:min(230px,58vw);height:5px;margin:30px auto 0;border-radius:999px;
+    background:rgba(255,255,255,.13);overflow:hidden}
+  .loader-line::after{content:"";display:block;width:42%;height:100%;border-radius:inherit;
+    background:linear-gradient(90deg,var(--lime),var(--cyan),var(--pink));
+    animation:loader-slide .85s ease-in-out infinite alternate}
+  @keyframes loader-slide{from{transform:translateX(-105%)}to{transform:translateX(245%)}}
+  .loader-text{margin-top:15px;font-size:11px;font-weight:900;letter-spacing:.38em;color:var(--muted);text-transform:uppercase}
+
+  main{position:relative;z-index:1;width:100%;max-width:520px;text-align:center}
   .pill{display:inline-flex;align-items:center;gap:9px;padding:10px 20px;border:1.5px solid rgba(34,230,255,.45);
     border-radius:999px;background:rgba(13,13,43,.65);font-size:13px;font-weight:900;letter-spacing:1.2px;
     color:var(--ink);margin-bottom:34px;box-shadow:0 0 24px rgba(34,230,255,.18),inset 0 0 18px rgba(34,230,255,.08)}
@@ -110,15 +140,19 @@
     box-shadow:0 10px 28px rgba(255,62,165,.55);animation:float 5s ease-in-out infinite}
   .pulse-badge svg{width:34px;height:34px;stroke:#fff}
 
-  /* Name under the photo: clean gradient, balanced size, nothing covered. */
-  h1{position:relative;z-index:1;font-family:"Cairo",system-ui,sans-serif;font-weight:900;
-    font-size:clamp(34px,9.5vw,46px);line-height:1.12;letter-spacing:.01em;margin:44px 0 0;
-    text-transform:uppercase;text-align:center;
-    background:linear-gradient(92deg,var(--lime),var(--cyan) 38%,var(--violet) 68%,var(--pink));
+  /* Name: fixed vertically behind the photo for the whole page height.
+     Scrolling moves the photo and buttons over it; the name itself stays
+     in the same viewport position and remains visible around the content. */
+  h1{position:fixed;z-index:0;top:50%;left:50%;transform:translate(-50%,-50%);
+    writing-mode:vertical-lr;text-orientation:mixed;pointer-events:none;user-select:none;
+    font-family:"Inter Tight","Cairo",system-ui,sans-serif;font-weight:900;
+    font-size:clamp(72px,20vw,104px);line-height:1.02;letter-spacing:.04em;margin:0;
+    max-height:100svh;white-space:nowrap;opacity:.25;text-transform:uppercase;text-align:center;
+    background:linear-gradient(180deg,var(--lime),var(--cyan) 38%,var(--violet) 68%,var(--pink));
     -webkit-background-clip:text;background-clip:text;color:transparent;
     filter:drop-shadow(0 4px 18px rgba(34,230,255,.28))}
   h1 .name-line{display:block}
-  .touch-hint{margin:14px auto 0;font-size:12.5px;font-weight:700;letter-spacing:.4px;color:var(--muted)}
+  .touch-hint{margin:46px auto 0;font-size:12.5px;font-weight:700;letter-spacing:.4px;color:var(--muted)}
   .touch-hint b{color:var(--cyan)}
   .tagline{margin:16px auto 0;font-size:clamp(14px,4.2vw,19px);font-weight:900;letter-spacing:.6px;color:var(--ink);line-height:1.6}
   .tagline::before{content:"[ ";color:var(--cyan)}
@@ -193,12 +227,22 @@
   }
 </style>
 </head>
-<body>
+<body class="loading">
+<div class="loader" id="loader" role="status" aria-label="Loading Mahmoud Mohamed Abdelwahab">
+  <div class="loader-inner">
+    <div class="loader-initials" id="loaderInitials" data-initials="MMA" aria-hidden="true"><span style="--i:0">M</span><span style="--i:1">M</span><span style="--i:2">A</span></div>
+    <div class="loader-line" aria-hidden="true"></div>
+    <div class="loader-text">Loading</div>
+  </div>
+</div>
+<noscript><style>.loader{display:none}body.loading{overflow:auto}</style></noscript>
 <div class="bg" aria-hidden="true"></div>
 <div class="orb a" aria-hidden="true"></div><div class="orb b" aria-hidden="true"></div><div class="orb c" aria-hidden="true"></div>
 <div class="sys tr" aria-hidden="true">SYS_ONLINE // 100%</div>
 <div class="sys bl" aria-hidden="true">COORDINATES</div>
 <div class="sys br" aria-hidden="true">SYS.EXEC_ 01</div>
+
+<h1 id="name" aria-label="Mahmoud Abdelwahab"><span class="name-line">Mahmoud</span><span class="name-line">Abdelwahab</span></h1>
 
 <main>
   <span class="pill">
@@ -230,7 +274,6 @@
     </div>
   </div>
 
-  <h1 id="name"><span class="name-line">Mahmoud</span><span class="name-line">Abdelwahab</span></h1>
   </div>
   <p class="touch-hint">حط <b>صباعك على جسمي</b> وحرّكه عليه 👆</p>
   <p class="tagline" id="tagline">IT Systems Specialist // IT Automation Expert</p>
@@ -278,7 +321,7 @@
 
 <script id="site-config" type="application/json">
 {
-  "name": "Mahmoud Abdelwahab",
+  "name": "Mahmoud Mohamed Abdelwahab",
   "tagline": "IT Systems Specialist // IT Automation Expert",
   "subtagline": "• Coding • Scripting • Making IT Automated •",
   "phone": "01003500466",
@@ -298,6 +341,7 @@
 (function(){
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var loaderStarted = Date.now();
   var cfg = {};
   try { cfg = JSON.parse(document.getElementById("site-config").textContent); } catch (e) {}
   function intlPhone(p){
@@ -334,9 +378,28 @@
     if (words.length >= 3) return [words[0], words[words.length - 1]];
     return words.length ? words : [String(full || "")];
   }
+  /* Loading initials: first letter of every word in the full saved name. */
+  function renderInitials(full){
+    var box = document.getElementById("loaderInitials");
+    var loader = document.getElementById("loader");
+    if (!box) return;
+    var initials = String(full || "").trim().split(/\s+/).filter(Boolean).slice(0, 5)
+      .map(function(word){ return Array.from(word)[0].toLocaleUpperCase(); });
+    if (!initials.length || box.dataset.initials === initials.join("")) return;
+    box.textContent = "";
+    initials.forEach(function(letter, i){
+      var span = document.createElement("span");
+      span.style.setProperty("--i", i);
+      span.textContent = letter;
+      box.appendChild(span);
+    });
+    box.dataset.initials = initials.join("");
+    if (loader) loader.setAttribute("aria-label", "Loading " + full);
+  }
   function renderName(full){
     var el = document.getElementById("name");
     el.textContent = "";
+    el.setAttribute("aria-label", displayName(full).join(" "));
     displayName(full).forEach(function(word){
       var line = document.createElement("span");
       line.className = "name-line";
@@ -346,16 +409,17 @@
   }
   function fitName(){
     var el = document.getElementById("name");
-    if (!el || !el.parentElement) return;
+    if (!el) return;
     el.style.fontSize = "";
-    var avail = el.parentElement.clientWidth;
-    if (!avail) return;
-    var size = parseFloat(getComputedStyle(el).fontSize) || 40;
-    var w = 0;
+    var size = parseFloat(getComputedStyle(el).fontSize) || 72;
+    var longest = 0;
     el.querySelectorAll(".name-line").forEach(function(line){
-      w = Math.max(w, line.scrollWidth);
+      longest = Math.max(longest, line.scrollHeight);
     });
-    if (w > avail) el.style.fontSize = Math.max(24, size * avail / w) + "px";
+    var availHeight = window.innerHeight * .96;
+    var availWidth = window.innerWidth * .96;
+    var scale = Math.min(1, availHeight / Math.max(1, longest), availWidth / Math.max(1, el.scrollWidth));
+    if (scale < 1) el.style.fontSize = Math.max(34, size * scale) + "px";
   }
   window.addEventListener("resize", fitName);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitName);
@@ -388,6 +452,7 @@
   function applyCfg(){
     intl = intlPhone(cfg.phone);
     if (cfg.name) {
+      renderInitials(cfg.name);
       renderName(cfg.name);
       document.title = cfg.name;
       var img = document.querySelector(".photo-card img");
@@ -452,7 +517,7 @@
   }
   applyCfg();
 
-  fetch("https://firestore.googleapis.com/v1/projects/durra-store-84f75/databases/(default)/documents/profile/main")
+  var profileReady = fetch("https://firestore.googleapis.com/v1/projects/durra-store-84f75/databases/(default)/documents/profile/main")
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(doc){
       if (!doc || !doc.fields) return;
@@ -463,6 +528,23 @@
       applyCfg();
     })
     .catch(function(){});
+
+  /* Keep the initials on screen long enough to read, but never trap the
+     visitor behind a slow profile request. */
+  Promise.race([
+    profileReady,
+    new Promise(function(resolve){ setTimeout(resolve, 2800); })
+  ]).then(function(){
+    var minimum = reduced ? 350 : 1500;
+    var wait = Math.max(0, minimum - (Date.now() - loaderStarted));
+    setTimeout(function(){
+      var loader = document.getElementById("loader");
+      document.body.classList.remove("loading");
+      if (!loader) return;
+      loader.classList.add("done");
+      setTimeout(function(){ loader.remove(); }, reduced ? 50 : 550);
+    }, wait);
+  });
 
   var card = document.getElementById("photoCard");
   if (card) {
