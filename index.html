@@ -524,6 +524,7 @@
     });
   }
   function applyCfg(){
+    if (typeof cfg.tagline === "string") cfg.tagline = cfg.tagline.replace(/Spetialist/gi, "Specialist");
     intl = intlPhone(cfg.phone);
     if (cfg.name) {
       renderInitials(cfg.name);

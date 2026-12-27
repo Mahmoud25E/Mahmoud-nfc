@@ -396,6 +396,7 @@ async function loadProfile(){
     if (snap.exists()) {
       const d = snap.data();
       FIELDS.forEach(f => { if (typeof d[f] === "string") $("f-"+f).value = d[f]; });
+      $("f-tagline").value = $("f-tagline").value.replace(/Spetialist/gi, "Specialist");
       try {
         const savedLayout = JSON.parse(d.buttonLayoutJson || "[]");
         if (Array.isArray(savedLayout)) layoutState = savedLayout;
